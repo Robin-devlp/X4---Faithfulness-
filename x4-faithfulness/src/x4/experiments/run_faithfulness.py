@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from mlflow import MlflowClient
+from scipy.special import expit
 from scipy.stats import wilcoxon
 
 from x4 import mlflow_utils
@@ -70,15 +71,15 @@ def main() -> None:
                     a = torch.from_numpy(cache["attr"][m][pos[i] : pos[i] + 1])
                     g = torch.Generator().manual_seed(cfg["seed"] * 100_000 + i)
                     s = ranking_scores(a, target, g)
-                    c[m].append(deletion_curve(model, x1, s, removal, target))
-                    lc[m].append(deletion_curve(model, x1, s, removal, target, return_logits=True))
-                rc, rl = [], []
+                    logit = deletion_curve(model, x1, s, removal, target, return_logits=True)
+                    lc[m].append(logit)
+                    c[m].append(expit(logit))  # probability = sigmoid(logit): one forward pass for both
+                rl = []
                 for k in range(fc["random_seeds"]):
                     g = torch.Generator().manual_seed(cfg["seed"] * 100_000 + i * 10 + k)
                     s = random_scores(x1.shape, g)
-                    rc.append(deletion_curve(model, x1, s, removal, target))
                     rl.append(deletion_curve(model, x1, s, removal, target, return_logits=True))
-                c["random"].append(np.mean(rc, axis=0))
+                c["random"].append(np.mean(expit(np.stack(rl)), axis=0))
                 lc["random"].append(np.mean(rl, axis=0))
                 if (n_done + 1) % 20 == 0:
                     print(f"  deletion {target}/{removal}: {n_done + 1}/{len(sel[target])}", flush=True)
