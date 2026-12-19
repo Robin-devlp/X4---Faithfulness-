@@ -43,6 +43,13 @@ explain:
       ig_black: {baseline: black}
       ig_blur: {baseline: blur}
 
+# Deletion-curve faithfulness test (step 4)
+faithfulness:
+  n_per_class: 100         # correctly predicted test images per class, drawn with the seed
+  removals: [blur, black, grey]   # what a deleted pixel becomes ("compared with something")
+  random_seeds: 3          # random rankings averaged per image
+  bootstrap: 2000
+
 gate:
   min_test_auc: 0.90       # absolute floor
   se_margin: 2.0           # a new model must beat the current alias holder by 2 standard errors of AUC
