@@ -28,6 +28,21 @@ train:
     batch_size: 64
     weight_decay: 0.0001
 
+# Explanation methods (X4). Both explain the pneumonia LOGIT (course 9: not the probability).
+explain:
+  occlusion:
+    fill: 0.572            # dataset mean grey (course 9 uses a grey patch); "compared with" a grey square
+    variants:              # two patch sizes: course reference 16x16 / stride 8, and a lobe-sized 32x32 / stride 16
+      occ16: {patch: 16, stride: 8}
+      occ32: {patch: 32, stride: 16}
+  ig:
+    n_steps: 50
+    internal_batch_size: 25
+    blur_sigma: 8.0        # blurred baseline = Gaussian blur of the input itself
+    variants:
+      ig_black: {baseline: black}
+      ig_blur: {baseline: blur}
+
 gate:
   min_test_auc: 0.90       # absolute floor
   se_margin: 2.0           # a new model must beat the current alias holder by 2 standard errors of AUC
