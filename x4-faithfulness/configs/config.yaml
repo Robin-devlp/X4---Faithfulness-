@@ -1,0 +1,5 @@
+seed: 42
+img_size: 128
+mlflow_uri: http://localhost:5000
+experiment: x4-faithfulness
+model_name: pneumonia-classifier
