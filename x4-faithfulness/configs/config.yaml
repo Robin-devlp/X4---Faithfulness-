@@ -58,3 +58,6 @@ gate:
     rotation_deg: 5.0
     max_mean_abs_dprob: 0.05
     max_flip_rate: 0.05
+  # Added after the Q3 analysis (step 6): blurring the image border or the corners (L/R markers) must not
+  # change the answer either. Same limits as above. Applies to future candidates.
+  regions: [border_frame, corners]

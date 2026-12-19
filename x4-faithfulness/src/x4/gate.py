@@ -42,11 +42,30 @@ def invariance_check(model, x: torch.Tensor, cfg_inv: dict) -> dict:
     return out
 
 
+def region_check(model, x: torch.Tensor, regions: list[str]) -> dict:
+    """Behavioural test derived from the explanations (report Q3): blurring regions OUTSIDE the anatomy of
+    interest (image border, corners with L/R markers) must not change the answer."""
+    from x4.regions import blur_region, region_masks
+
+    masks = region_masks(x.shape[-1])
+    p0 = predict_proba(model, x)
+    out = {}
+    for name in regions:
+        p = predict_proba(model, blur_region(x, masks[name]))
+        out[f"blur_{name}"] = {
+            "mean_abs_dprob": float((p - p0).abs().mean()),
+            "flip_rate": float(((p > 0.5) != (p0 > 0.5)).float().mean()),
+        }
+    return out
+
+
 def run_gate(model, x_test, y_test, test_auc: float, champion_auc: float | None, cfg_gate: dict) -> dict:
     n_pos = int(y_test.sum())
     n_neg = len(y_test) - n_pos
     se = auc_standard_error(test_auc, n_pos, n_neg)
     inv = invariance_check(model, x_test, cfg_gate["invariance"])
+    if "regions" in cfg_gate:
+        inv.update(region_check(model, x_test, cfg_gate["regions"]))
     checks = {
         "auc_floor": test_auc >= cfg_gate["min_test_auc"],
         "beats_current": True if champion_auc is None else test_auc > champion_auc + cfg_gate["se_margin"] * se,

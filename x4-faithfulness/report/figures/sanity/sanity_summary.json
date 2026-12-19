@@ -1,0 +1,142 @@
+{
+  "model_version": "3",
+  "n_images": 20,
+  "levels": [
+    "trained",
+    "fc",
+    "layer4",
+    "layer3",
+    "layer2",
+    "layer1+conv1"
+  ],
+  "results": {
+    "occ16": {
+      "trained": {
+        "spearman_signed_vs_trained": 1.0,
+        "spearman_abs_vs_trained": 1.0,
+        "spearman_abs_vs_sobel_edges": -0.0038179873384055563
+      },
+      "fc": {
+        "spearman_signed_vs_trained": 0.1871260585946441,
+        "spearman_abs_vs_trained": 0.5135426084344243,
+        "spearman_abs_vs_sobel_edges": -0.029693133085148683
+      },
+      "layer4": {
+        "spearman_signed_vs_trained": -0.00307493133440146,
+        "spearman_abs_vs_trained": 0.03643697070267796,
+        "spearman_abs_vs_sobel_edges": -0.014854958341893775
+      },
+      "layer3": {
+        "spearman_signed_vs_trained": 0.10756512502861068,
+        "spearman_abs_vs_trained": 0.03292801556420234,
+        "spearman_abs_vs_sobel_edges": 0.06633065873650149
+      },
+      "layer2": {
+        "spearman_signed_vs_trained": 0.0369316318572019,
+        "spearman_abs_vs_trained": 0.07823899691467832,
+        "spearman_abs_vs_sobel_edges": 0.05912434117880568
+      },
+      "layer1+conv1": {
+        "spearman_signed_vs_trained": -0.036671649691004816,
+        "spearman_abs_vs_trained": 0.1171603556305791,
+        "spearman_abs_vs_sobel_edges": 0.07224890946599112
+      }
+    },
+    "occ32": {
+      "trained": {
+        "spearman_signed_vs_trained": 1.0,
+        "spearman_abs_vs_trained": 1.0,
+        "spearman_abs_vs_sobel_edges": -0.0547252482738956
+      },
+      "fc": {
+        "spearman_signed_vs_trained": 0.15010073260073264,
+        "spearman_abs_vs_trained": 0.6316163003663003,
+        "spearman_abs_vs_sobel_edges": -0.056253122933009894
+      },
+      "layer4": {
+        "spearman_signed_vs_trained": -0.0029922161172161134,
+        "spearman_abs_vs_trained": 0.06799908424908427,
+        "spearman_abs_vs_sobel_edges": 0.04515172996528121
+      },
+      "layer3": {
+        "spearman_signed_vs_trained": 0.162323717948718,
+        "spearman_abs_vs_trained": -0.038674450549450554,
+        "spearman_abs_vs_sobel_edges": -0.0032821087410864506
+      },
+      "layer2": {
+        "spearman_signed_vs_trained": 0.14676968864468867,
+        "spearman_abs_vs_trained": 0.052767857142857144,
+        "spearman_abs_vs_sobel_edges": 0.050104218250638786
+      },
+      "layer1+conv1": {
+        "spearman_signed_vs_trained": -0.19418040293040295,
+        "spearman_abs_vs_trained": 0.08393086080586082,
+        "spearman_abs_vs_sobel_edges": -0.025739755946893227
+      }
+    },
+    "ig_black": {
+      "trained": {
+        "spearman_signed_vs_trained": 1.0,
+        "spearman_abs_vs_trained": 1.0,
+        "spearman_abs_vs_sobel_edges": -0.08325075770940585
+      },
+      "fc": {
+        "spearman_signed_vs_trained": 0.22090183652710152,
+        "spearman_abs_vs_trained": 0.5737426446411846,
+        "spearman_abs_vs_sobel_edges": -0.10573185270079144
+      },
+      "layer4": {
+        "spearman_signed_vs_trained": 0.045604984629047184,
+        "spearman_abs_vs_trained": 0.30984494437990256,
+        "spearman_abs_vs_sobel_edges": -0.04487093067457354
+      },
+      "layer3": {
+        "spearman_signed_vs_trained": 0.03278323674824708,
+        "spearman_abs_vs_trained": 0.30213906268029167,
+        "spearman_abs_vs_sobel_edges": -0.02710978357562041
+      },
+      "layer2": {
+        "spearman_signed_vs_trained": 0.00501284924300421,
+        "spearman_abs_vs_trained": 0.268473893018482,
+        "spearman_abs_vs_sobel_edges": -0.02492253608386311
+      },
+      "layer1+conv1": {
+        "spearman_signed_vs_trained": -0.002057522168124745,
+        "spearman_abs_vs_trained": 0.166559635615565,
+        "spearman_abs_vs_sobel_edges": 0.05046245990489593
+      }
+    },
+    "ig_blur": {
+      "trained": {
+        "spearman_signed_vs_trained": 0.9999999999999998,
+        "spearman_abs_vs_trained": 0.9999999999999998,
+        "spearman_abs_vs_sobel_edges": 0.16215237970460544
+      },
+      "fc": {
+        "spearman_signed_vs_trained": 0.2453913937049137,
+        "spearman_abs_vs_trained": 0.7198196920314059,
+        "spearman_abs_vs_sobel_edges": 0.13779822760036217
+      },
+      "layer4": {
+        "spearman_signed_vs_trained": -0.014565790610987167,
+        "spearman_abs_vs_trained": 0.5330811505660535,
+        "spearman_abs_vs_sobel_edges": 0.1654285467760855
+      },
+      "layer3": {
+        "spearman_signed_vs_trained": 0.026766421757666324,
+        "spearman_abs_vs_trained": 0.5140603610696904,
+        "spearman_abs_vs_sobel_edges": 0.1575205568661706
+      },
+      "layer2": {
+        "spearman_signed_vs_trained": 0.012320662620212124,
+        "spearman_abs_vs_trained": 0.49575603104662413,
+        "spearman_abs_vs_sobel_edges": 0.13930015471686408
+      },
+      "layer1+conv1": {
+        "spearman_signed_vs_trained": -0.001240810792579782,
+        "spearman_abs_vs_trained": 0.4686522507636912,
+        "spearman_abs_vs_sobel_edges": 0.16040089727712598
+      }
+    }
+  }
+}

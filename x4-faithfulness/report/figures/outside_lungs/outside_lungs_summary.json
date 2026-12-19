@@ -1,0 +1,102 @@
+{
+  "model_version": "3",
+  "region_area": {
+    "lungs": 0.2884521484375,
+    "outside_lungs": 0.7115478515625,
+    "border_frame": 0.2880859375,
+    "corners": 0.19140625,
+    "top_neck_shoulders": 0.10546875,
+    "bottom_abdomen": 0.10546875,
+    "mediastinum": 0.06939697265625
+  },
+  "mean_evidence_share_by_region": {
+    "occ16_border_frame": 0.19446705300360917,
+    "occ16_corners": 0.12032399798743426,
+    "occ16_top_neck_shoulders": 0.059942324933037694,
+    "occ16_bottom_abdomen": 0.09337116967901238,
+    "occ16_mediastinum": 0.08638603952131234,
+    "ig_blur_border_frame": 0.1890941871330142,
+    "ig_blur_corners": 0.15315172411501407,
+    "ig_blur_top_neck_shoulders": 0.10791540896520019,
+    "ig_blur_bottom_abdomen": 0.05673191691748798,
+    "ig_blur_mediastinum": 0.06721674672327936
+  },
+  "worst_images": [
+    544,
+    95,
+    607,
+    131,
+    246,
+    71,
+    215,
+    474,
+    212,
+    99,
+    198,
+    426
+  ],
+  "region_ablation": {
+    "none": {
+      "auc": 0.9933925049309664,
+      "mean_abs_dprob": 0.0,
+      "flip_rate": 0.0,
+      "area": 0.0
+    },
+    "lungs": {
+      "area": 0.2884521484375,
+      "auc": 0.9723098838483454,
+      "mean_abs_dprob": 0.07822760939598083,
+      "flip_rate": 0.06730769574642181,
+      "flip_rate_normal_to_pneumonia": 0.069672130048275,
+      "flip_rate_pneumonia_to_normal": 0.06578947603702545
+    },
+    "outside_lungs": {
+      "area": 0.7115478515625,
+      "auc": 0.9663050624589087,
+      "mean_abs_dprob": 0.22061729431152344,
+      "flip_rate": 0.21474358439445496,
+      "flip_rate_normal_to_pneumonia": 0.5491803288459778,
+      "flip_rate_pneumonia_to_normal": 0.0
+    },
+    "border_frame": {
+      "area": 0.2880859375,
+      "auc": 0.9912886259040106,
+      "mean_abs_dprob": 0.027503179386258125,
+      "flip_rate": 0.025641025975346565,
+      "flip_rate_normal_to_pneumonia": 0.06147541105747223,
+      "flip_rate_pneumonia_to_normal": 0.0026315790601074696
+    },
+    "corners": {
+      "area": 0.19140625,
+      "auc": 0.992187157571773,
+      "mean_abs_dprob": 0.019206222146749496,
+      "flip_rate": 0.02083333395421505,
+      "flip_rate_normal_to_pneumonia": 0.053278688341379166,
+      "flip_rate_pneumonia_to_normal": 0.0
+    },
+    "top_neck_shoulders": {
+      "area": 0.10546875,
+      "auc": 0.9940499671268902,
+      "mean_abs_dprob": 0.013839459978044033,
+      "flip_rate": 0.012820512987673283,
+      "flip_rate_normal_to_pneumonia": 0.02459016442298889,
+      "flip_rate_pneumonia_to_normal": 0.005263158120214939
+    },
+    "bottom_abdomen": {
+      "area": 0.10546875,
+      "auc": 0.9925268463730003,
+      "mean_abs_dprob": 0.030660361051559448,
+      "flip_rate": 0.025641025975346565,
+      "flip_rate_normal_to_pneumonia": 0.06557376682758331,
+      "flip_rate_pneumonia_to_normal": 0.0
+    },
+    "mediastinum": {
+      "area": 0.06939697265625,
+      "auc": 0.9936664475126014,
+      "mean_abs_dprob": 0.017847150564193726,
+      "flip_rate": 0.02083333395421505,
+      "flip_rate_normal_to_pneumonia": 0.004098360426723957,
+      "flip_rate_pneumonia_to_normal": 0.031578946858644485
+    }
+  }
+}
