@@ -7,3 +7,4 @@ mlflow_data/
 data/
 *.pt
 .env
+*.log

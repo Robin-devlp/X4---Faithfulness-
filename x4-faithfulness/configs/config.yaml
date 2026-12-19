@@ -1,5 +1,38 @@
 seed: 42
 img_size: 128
+data_dir: data
 mlflow_uri: http://localhost:5000
 experiment: x4-faithfulness
 model_name: pneumonia-classifier
+
+# Training augmentation (v2). v1 used only +/-5 deg and no intensity changes, and both models then failed the
+# invariance gate (small CNN on -10 % brightness, ResNet18 on -5 deg rotation). No horizontal flip: anatomy.
+augment:
+  degrees: 10
+  translate: 0.05
+  scale: 0.07
+  brightness: 0.2
+  contrast: 0.2
+
+train:
+  resnet18:
+    alias: champion        # main model, served by the API
+    epochs: 6
+    lr: 0.0003
+    batch_size: 64
+    weight_decay: 0.0001
+  small_cnn:
+    alias: baseline        # secondary model, for the architecture comparison
+    epochs: 12
+    lr: 0.001
+    batch_size: 64
+    weight_decay: 0.0001
+
+gate:
+  min_test_auc: 0.90       # absolute floor
+  se_margin: 2.0           # a new model must beat the current alias holder by 2 standard errors of AUC
+  invariance:              # behavioural test (course 7): small changes must not change the answer
+    brightness: 0.10       # +/-10 % brightness
+    rotation_deg: 5.0
+    max_mean_abs_dprob: 0.05
+    max_flip_rate: 0.05
