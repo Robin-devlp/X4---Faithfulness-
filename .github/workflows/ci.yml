@@ -1,10 +1,14 @@
 # CI (course 7): lint -> unit tests with a fake model -> build the image -> smoke test /health.
-# Data-contract and behavioural tests skip themselves here (no dataset, no MLflow server in the runner).
+# Data-contract tests skip themselves here (no dataset, no MLflow server in the runner).
 name: ci
 on: [push, pull_request]
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: x4-faithfulness
 
 jobs:
   test:
@@ -12,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-        with: { enable-cache: true }
+        with: { enable-cache: true, cache-dependency-glob: x4-faithfulness/uv.lock }
       - run: uv sync --frozen
       - run: uv run ruff check src tests
       - run: uv run pytest -q

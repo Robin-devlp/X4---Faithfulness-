@@ -61,7 +61,7 @@ curl.exe -X POST localhost:8000/explain -F test_index=0 -F method=ig -F baseline
 uv run ruff check .
 uv run pytest            # data contract, explainers (toy model), faithfulness, API (fake model)
 ```
-CI (`.github/workflows/ci.yml`): ruff → pytest → docker build → `/health` smoke test.
+CI (`../.github/workflows/ci.yml`, at the repo root): ruff → pytest → docker build → `/health` smoke test.
 
 ## Layout
 ```
