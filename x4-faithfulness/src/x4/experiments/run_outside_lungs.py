@@ -82,24 +82,30 @@ def main() -> None:
            for v in GALLERY_VARIANTS for name in ("border_frame", "corners", "top_neck_shoulders", "bottom_abdomen",
                                                   "mediastinum")}
 
-    ncol = 3
-    fig, axes = plt.subplots(len(worst), ncol, figsize=(3.0 * ncol, 2.9 * len(worst)))
-    for r_i, row in enumerate(worst):
+    # two X-rays per row (X-ray + its two maps each), so the 12 cases fit on one report page
+    per_row = 2
+    panels = 1 + len(GALLERY_VARIANTS)
+    n_rows = -(-len(worst) // per_row)
+    fig, axes = plt.subplots(n_rows, per_row * panels, figsize=(2.1 * per_row * panels, 2.35 * n_rows))
+    for ax in axes.ravel():
+        ax.axis("off")
+    for n, row in enumerate(worst):
+        r_i, c0 = n // per_row, (n % per_row) * panels
         i = row["test_index"]
         k = idx_all.index(i)
-        axes[r_i, 0].imshow(x[i, 0], cmap="gray", vmin=0, vmax=1)
-        axes[r_i, 0].contour(regions["lungs"], levels=[0.5], colors="lime", linewidths=0.7)
-        axes[r_i, 0].set_title(f"test #{i} ({row['class']}, p={row['p_pneumonia']:.2f})", fontsize=8)
-        axes[r_i, 0].axis("off")
+        axes[r_i, c0].imshow(x[i, 0], cmap="gray", vmin=0, vmax=1)
+        axes[r_i, c0].contour(regions["lungs"], levels=[0.5], colors="lime", linewidths=0.7)
+        axes[r_i, c0].set_title(f"test #{i} ({row['class']}, p={row['p_pneumonia']:.2f})", fontsize=7)
         for c, v in enumerate(GALLERY_VARIANTS, start=1):
             top_region = max(("border_frame", "corners", "top_neck_shoulders", "bottom_abdomen", "mediastinum"),
                              key=lambda n, v=v, row=row: row[f"{v}_{n}"])
-            overlay(axes[r_i, c], x[i], attr[v][k],
-                    f"{v}: {row[f'{v}_outside']:.0%} outside lungs\nlargest: {top_region} "
+            overlay(axes[r_i, c0 + c], x[i], attr[v][k],
+                    f"{v}: {row[f'{v}_outside']:.0%} outside\nlargest: {top_region} "
                     f"({row[f'{v}_{top_region}']:.0%})")
-            axes[r_i, c].contour(regions["lungs"], levels=[0.5], colors="lime", linewidths=0.6)
+            axes[r_i, c0 + c].title.set_fontsize(7)
+            axes[r_i, c0 + c].contour(regions["lungs"], levels=[0.5], colors="lime", linewidths=0.6)
     fig.suptitle(f"{len(worst)} test images with the most evidence outside the lungs (green = lung mask)", fontsize=10)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
     fig.savefig(out_dir / "outside_lungs_gallery.png", dpi=110)
     plt.close(fig)
 
