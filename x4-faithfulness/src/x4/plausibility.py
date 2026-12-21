@@ -16,14 +16,6 @@ def inside_share(ev: np.ndarray, mask: np.ndarray) -> float:
     return float(pos[mask].sum() / total) if total > 0 else float("nan")
 
 
-def top_k_inside(ev: np.ndarray, mask: np.ndarray, k: float = 0.10) -> float:
-    """Share of the top-k% evidence pixels that lie inside the mask."""
-    e = ev.reshape(-1)
-    n = max(1, round(k * e.size))
-    top = np.argpartition(-e, n - 1)[:n]
-    return float(mask.reshape(-1)[top].mean())
-
-
 def top_k_set(ev: np.ndarray, k: float = 0.10) -> np.ndarray:
     e = ev.reshape(-1)
     n = max(1, round(k * e.size))

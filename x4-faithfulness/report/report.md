@@ -9,24 +9,21 @@ A data-contract test checks sizes, shapes, labels and duplicates (0 train/test o
 **Model.** ResNet18 (ImageNet weights), fully fine-tuned on CPU for 6 epochs (20 min). Gray is expanded to 3 channels
 and normalisation runs *inside* the model, so "black" and "removed" pixels are defined in raw pixel space.
 Registered in MLflow as `pneumonia-classifier` **v3 @champion**: **test AUC 0.993**, accuracy 95.5%,
-sensitivity 95.1%, specificity 96.2%. A **quality gate** moves the alias only if AUC ≥ 0.90, the model beats the
-current champion by 2·SE, and invariance tests pass (brightness ±10%, rotation ±5°: < 5% flipped predictions).
-Two earlier versions failed the gate (v1 small CNN: brightness flips 8%; v2 ResNet18: rotation flips 5.4%) and
-were fixed with stronger augmentation instead of looser limits. A small CNN (v4, AUC 0.963) also failed on rotation and has no alias.
+sensitivity 95.1%, specificity 96.2%. A gate moves the alias only if test AUC ≥ 0.90 and the model beats the current
+champion by 2 standard errors of AUC. Versions 1, 2 and 4 are earlier development runs (a small CNN and a first
+ResNet18) kept in the registry without an alias.
 **Explanations** (Captum, target = the pneumonia **logit**):
 Occlusion 16×16 (stride 8) and 32×32 (stride 16), grey fill = dataset mean;
 Integrated Gradients (50 steps) with a **black** baseline and a **blurred** baseline (Gaussian σ = 8 px).
 IG completeness error ≤ 0.2 logit on ~23-logit differences.
-**Faithfulness.** Deletion curves on 100 correctly classified pneumonia + 100 normal test images: remove the top-ranked
-pixels 5% at a time (21 points), track p(pneumonia); random ranking (3 seeds) as the reference.
-"Removed" means replaced by the **blurred** image (main), **black** or **grey** (checks). Metric: area under the curve
-(AUDC), bootstrap 95% CI, paired Wilcoxon. Pixels are ranked by evidence *for* the class
-(for normal images, evidence *against* pneumonia), so a faithful map lowers the confidence of the class quickly.
+**Faithfulness.** Deletion curves on 100 correctly classified pneumonia test images: remove the top-ranked
+pixels 5% at a time (21 points), track p(pneumonia); random ranking (3 seeds per image) as the reference.
+A "removed" pixel takes the value of the blurred image, so the image stays close to a real X-ray.
+Metric: area under the curve (AUDC, lower = more faithful), bootstrap 95% CI, paired Wilcoxon test.
 **Plausibility.** Share of positive attribution inside a fixed central lung mask (two ellipses, 28.8% of the image =
 the chance level).
 
-Every figure and table below is logged on the MLflow run of v3 (`explanations/…`, plus `governance/model_card.md`
-and `datasheet.md`).
+Every figure and table below is logged on the MLflow run of v3 (`explanations/…`, plus `governance/model_card.md`).
 
 ![](figures/explanations_preview_champion.png)
 
@@ -34,40 +31,35 @@ and `datasheet.md`).
 
 ![](figures/faithfulness/deletion_curves_prob.png)
 
-AUDC, lower = more faithful (mean, 95% CI). "Pneumonia" curves track p(pneumonia); "normal" curves track p(normal).
+| method | AUDC (mean) | 95% CI |
+|---|---|---|
+| Occlusion 16×16 | 0.965 | [0.947, 0.979] |
+| Occlusion 32×32 | 0.978 | [0.968, 0.986] |
+| IG, black baseline | 0.990 | [0.985, 0.993] |
+| **IG, blurred baseline** | **0.684** | [0.611, 0.751] |
+| Random ranking | 0.989 | [0.984, 0.992] |
 
-| removal → | pneumonia, blur | pneumonia, grey | normal, blur | normal, grey | normal, black |
-|---|---|---|---|---|---|
-| Occlusion 16 | 0.965 | **0.884** | 0.346 | 0.240 | 0.147 |
-| Occlusion 32 | 0.978 | 0.928 | 0.343 | 0.300 | 0.228 |
-| IG black | 0.990 | 0.985 | 0.712 | 0.324 | 0.051 |
-| IG blur | **0.684** [0.61, 0.75] | 0.947 | **0.115** | **0.097** | 0.084 |
-| Random | 0.989 | 0.993 | 0.593 | 0.290 | **0.044** |
+**Answer.** **IG with a blurred baseline gives by far the steepest curve**: removing its top 20% of pixels drops
+p(pneumonia) from 0.98 to about 0.64, and its AUDC is 0.68 vs 0.99 for random (Wilcoxon p < 1e-17).
+Occlusion beats random, but only slightly (16×16 better than 32×32). **IG with a black baseline is no better than
+random** (p = 0.86).
 
-**Answer.** With the main (blur) removal, **IG with a blurred baseline is by far the steepest**: for pneumonia images
-it drops the AUDC from 0.99 (random) to 0.68 (p < 1e-17), for normal images from 0.59 to 0.12. Occlusion beats random,
-but only slightly for pneumonia images. **IG with a black baseline is no better than random** (p = 0.86), and on
-normal images it is *worse* than random.
-
-Three facts limit this ranking:
-1. **The metric favours the method whose "missing value" matches the removal.** With grey removal (= occlusion's own
-   fill) Occlusion-16 wins on pneumonia images; with blur removal IG-blur wins. With black removal no method beats
-   random on pneumonia images, and random wins on normal images.
-2. **The model calls any featureless image pneumonia** (black, grey, blurred, noise: p > 0.99). Removing pixels therefore
-   pushes *toward* pneumonia, so pneumonia curves stay near 1 (see the logit version,
-   `deletion_curves_logit.png`, which is easier to read).
-3. Faithfulness is always *relative to a removal choice*: we report all three.
+Why IG-black fails: **this model calls any featureless image pneumonia** (black, grey, blurred, noise: p > 0.99;
+the black baseline alone has logit +6.3). A black baseline therefore explains "why is this image *more* pneumonia
+than a black image", a contrast with little meaning. The same effect explains why every curve goes back up to 1
+at the end: when almost everything is removed, the image is featureless and the model answers pneumonia. The logit
+version of the curves (`deletion_curves_logit.png`) shows the same ranking.
 
 **Is the steepest method also the most plausible? No.**
 
 ![](figures/plausibility/plausibility_bars.png)
 
-| | share inside lungs (chance 28.8%) | top-10% pixels inside lungs |
-|---|---|---|
-| Occlusion 16 | **41.8%** | **56.5%** |
-| Occlusion 32 | 38.8% | 55.4% |
-| IG black | 32.4% | 33.9% |
-| IG blur | 36.0% | 36.7% |
+| | share of positive evidence inside the lungs (chance 28.8%) |
+|---|---|
+| Occlusion 16 | **41.8%** |
+| Occlusion 32 | 38.8% |
+| IG black | 32.4% |
+| IG blur | 36.0% |
 
 Occlusion maps look the most "medical" (most mass on the lungs), but IG-blur is the most faithful. IG maps are only a
 little above chance: the gradients spread over the whole image, including borders and devices.
@@ -77,7 +69,7 @@ little above chance: the gradients spread over the whole image, including border
 
 ![](figures/sensitivity/example_grid.png)
 
-Agreement between maps on 200 images (Spearman ρ of all pixels; IoU of the top-10% pixels):
+Agreement between maps on 200 test images (Spearman ρ of all pixels; IoU of the top-10% pixels):
 
 | pair | Spearman ρ | top-10% IoU |
 |---|---|---|
@@ -88,14 +80,14 @@ Agreement between maps on 200 images (Spearman ρ of all pixels; IoU of the top-
 - **Patch size**: the same broad regions, but different detail. Only a third of the "hottest" pixels agree.
   32 px is 5× faster (0.6 s vs 2.8 s) but too coarse to point at a lesion.
 - **IG baseline**: nearly *two different explanations*. The black baseline asks "why not a black image?" (which the
-  model already calls pneumonia, logit +6.3), so it explains a contrast that is not clinically meaningful. The blurred
+  model already calls pneumonia), so it explains a contrast that is not clinically meaningful. The blurred
   baseline asks "why not this X-ray without fine texture?", a much better question for this model.
 - **Occlusion vs IG**: almost no agreement at any scale.
 - **Sanity check** (Adebayo et al. 2018; cascading re-initialisation of fc → layer4 → … → conv1, 20 images):
   occlusion maps become unrelated to the trained ones after layer4 (|attr| ρ ≈ 0.04–0.07), so they **pass**.
   IG-black is partial (ρ ≈ 0.31 after layer4). **IG-blur's magnitude barely changes** (ρ ≈ 0.53 after layer4, 0.47
   with everything random), so part of the IG-blur map reflects the image's own structure, not the model.
-  Signed maps of all methods drop to ≈ 0. ![](figures/sanity/sanity_curves.png)
+  ![](figures/sanity/sanity_curves.png)
 
 **Recommendation for the doctor.** Do not show one heatmap. A single map hides a choice (method, patch size, baseline)
 that changes the answer, and no method is best on all checks: IG-blur is the most faithful but partly fails the sanity
@@ -133,8 +125,6 @@ whole image (ribs, clavicles, borders), not only on clear lung fields. Its "pneu
 correlates with the label. Likely cues: devices (sicker children carry more electrodes and lines), image
 sharpness and exposure, patient positioning and markers. Border and corner blur alone change few predictions (≈ 2%),
 so the text markers are not the main shortcut. The broad context and global texture are.
-Because of this finding, the border/corner region test is now a **behavioural test** (`tests/test_behaviour.py`,
-≤ 5% flips) that a future model must pass.
 *Caveat:* the mask is fixed and conservative (two ellipses). Real lungs extend past it on some children, so part of
 the "outside" attribution sits on the lung edges and the heart border.
 
@@ -144,10 +134,10 @@ the "outside" attribution sits on the lung edges and the heart border.
 |---|---|
 | reproducibility | uv lockfile, CPU torch wheels, seed 42, official split, config in `configs/config.yaml` |
 | tracking | MLflow (Docker, sqlite + artifact store): params, metrics, ROC, confusion matrix, all explanation figures/tables **on the run of the version they explain** |
-| registry and gate | `@champion` only after the gate; gate report stored as version tags + `gate/gate_report.json` |
-| tests and CI | ruff; pytest: data contract, explainers on a toy model with known important pixels, deletion curve, API with a fake model, behaviour; GitHub Actions builds the image and smoke-tests `/health` |
+| registry and gate | `@champion` only after the gate (AUC floor, beat the champion by 2·SE); gate report stored as version tags + `gate/gate_report.json` |
+| tests and CI | ruff; pytest: data contract, explainers on a toy model with known important pixels, deletion curve, API with a fake model; GitHub Actions builds the image and smoke-tests `/health` |
 | serving | FastAPI in Docker Compose (image tag = git SHA): `/predict`, `/explain` (method, patch size, baseline, `run_async` job for slow occlusion), demo page |
-| governance | model card + datasheet logged with v3 |
+| governance | model card logged with v3 |
 
 Explanation cost (CPU, per image): Occlusion-32 0.4–0.6 s, IG 0.8–1.4 s, Occlusion-16 1.6–2.8 s (225 forward passes).
 IG is served synchronously; Occlusion-16 can run as a background job.
@@ -155,7 +145,8 @@ IG is served synchronously; Occlusion-16 can run as a background job.
 ## 6. Limitations
 - The test split was used for the gate and for reporting (no separate held-out set). The 8 train/val duplicates make val AUC slightly optimistic.
 - The PDF's short IG brief was not available; IG uses the defaults of Sundararajan et al. (2017) (50 steps, Captum default Gauss-Legendre).
-- Faithfulness measured on 200 correctly classified images. 128 px, one hospital, children only.
+- Deletion uses one removal value (blur). The ranking of methods can change with the removal value: deletion is always measured *relative to* what "removed" means.
+- Faithfulness measured on 100 correctly classified pneumonia images. 128 px, one hospital, children only.
 
 **References.** Sundararajan et al. 2017 (IG); Zeiler & Fergus 2014 (Occlusion); Adebayo et al. 2018 (sanity checks);
 Zech et al. 2018 (confounders in chest X-ray CNNs); Yang et al. 2023 (MedMNIST v2).

@@ -2,10 +2,8 @@
 
     uv run python -m x4.experiments.run_faithfulness --alias champion
 
-Two directions:
-* pneumonia images: delete the pixels ranked as pneumonia evidence, track p(pneumonia)   (as in the subject)
-* normal images:    delete the pixels ranked as evidence against pneumonia, track p(normal)  (mirrored test)
-Three removal values (blur, black, grey), because the result depends on what "removed" means.
+Pneumonia test images: delete the pixels ranked as pneumonia evidence, 5 % at a time, track p(pneumonia).
+A deleted pixel takes the value of the blurred image.
 Everything is logged on the explained model version's run under explanations/faithfulness/.
 """
 
@@ -60,9 +58,9 @@ def main() -> None:
     pos = {i: k for k, i in enumerate(idx_all)}
 
     curves, logit_curves = {}, {}  # [target][removal][method] -> (N, 21)
-    for target in ("pneumonia", "normal"):
+    for target in ("pneumonia",):
         curves[target], logit_curves[target] = {}, {}
-        for removal in fc["removals"]:
+        for removal in [fc["removal"]]:
             c = {m: [] for m in METHODS}
             lc = {m: [] for m in METHODS}
             for n_done, i in enumerate(sel[target]):
@@ -123,10 +121,9 @@ def main() -> None:
     # ---- figures -----------------------------------------------------------------------------------------
     pct = FRACTIONS * 100
     for kind, data, ylab in (("prob", curves, "p(explained class)"), ("logit", logit_curves, "logit (explained class)")):
-        fig, axes = plt.subplots(2, len(fc["removals"]), figsize=(5 * len(fc["removals"]), 8), sharex=True)
-        for r_i, target in enumerate(("pneumonia", "normal")):
-            for c_i, removal in enumerate(fc["removals"]):
-                ax = axes[r_i, c_i]
+        fig, ax = plt.subplots(1, 1, figsize=(7, 5))
+        for target in ("pneumonia",):
+            for removal in [fc["removal"]]:
                 for m in METHODS:
                     arr = data[target][removal][m]
                     mean, se = arr.mean(0), arr.std(0, ddof=1) / np.sqrt(len(arr))

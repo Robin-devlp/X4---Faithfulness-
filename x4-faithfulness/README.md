@@ -6,8 +6,8 @@ sensitivity to explanation settings, a sanity check and an outside-the-lungs ana
 and served through a FastAPI `/explain` endpoint.
 
 - **Report:** [report/report.md](report/report.md) (answers Q1–Q3 with figures)
-- **Model card / datasheet:** [report/model_card.md](report/model_card.md), [report/datasheet.md](report/datasheet.md)
-- **Live demo:** [demo/demo_script.md](demo/demo_script.md)
+- **Model card:** [report/model_card.md](report/model_card.md)
+- **Live demo:** http://localhost:8000 (demo page) or http://localhost:8000/docs
 
 ## Reproducibility
 - Dataset: PneumoniaMNIST, 128 px, **official train/val/test split** (4,708 / 524 / 624), downloaded by `medmnist` into `data/`.
@@ -30,14 +30,14 @@ The API loads `models:/pneumonia-classifier@champion` at start-up, so a model mu
 ## Full pipeline (run in this order)
 ```powershell
 docker compose up -d mlflow
-uv run python -m x4.train --arch resnet18        # train, log, register, quality gate → @champion (about 20 min)
+uv run python -m x4.train --arch resnet18        # train, log, register, gate (AUC) → @champion (about 20 min)
 uv run python -m x4.train --arch small_cnn       # optional comparison model
 uv run python -m x4.experiments.preview --alias champion
 uv run python -m x4.experiments.run_faithfulness --alias champion            # deletion curves, AUDC
 uv run python -m x4.experiments.run_plausibility_sensitivity --alias champion
 uv run python -m x4.experiments.run_outside_lungs --alias champion
 uv run python -m x4.experiments.run_sanity --alias champion
-uv run python -m x4.model_card --alias champion  # model card + datasheet → MLflow
+uv run python -m x4.model_card --alias champion  # model card → MLflow
 ```
 Each script writes figures to `report/figures/` and logs them **on the run of the model version it explains**
 (`explanations/<experiment>/`). Attributions are cached in `data/cache/` so reruns are fast.
@@ -58,17 +58,16 @@ curl.exe -X POST localhost:8000/explain -F test_index=0 -F method=ig -F baseline
 ## Tests and quality
 ```powershell
 uv run ruff check .
-uv run pytest            # data contract, explainers (toy model), faithfulness, API (fake model), behaviour
+uv run pytest            # data contract, explainers (toy model), faithfulness, API (fake model)
 ```
 CI (`.github/workflows/ci.yml`): ruff → pytest → docker build → `/health` smoke test.
 
 ## Layout
 ```
-configs/config.yaml         all settings (seed, epochs, patch sizes, IG steps, gate limits)
+configs/config.yaml         all settings (seed, epochs, patch sizes, IG steps, gate)
 src/x4/                     data, model, train, gate, explainers, faithfulness, plausibility, masks, regions, serve, model_card
 src/x4/experiments/         one script per report question
 tests/                      pytest suite
-report/                     report.md, model card, datasheet, figures/
-demo/                       live-demo script and commands
+report/                     report.md, model card, figures/
 Dockerfile, docker-compose.yml
 ```

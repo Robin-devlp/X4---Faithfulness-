@@ -1,7 +1,7 @@
 import numpy as np
 
 from x4.masks import area_fraction, lung_mask
-from x4.plausibility import evidence, inside_share, similarity, top_k_inside
+from x4.plausibility import evidence, inside_share, similarity
 
 
 def test_mask_is_two_symmetric_lungs():
@@ -16,7 +16,6 @@ def test_inside_share_and_chance_level():
     inside_only = np.where(m, 1.0, 0.0)
     assert inside_share(inside_only, m) == 1.0
     assert inside_share(np.ones((128, 128)), m) == area_fraction(m)   # uniform map = chance
-    assert top_k_inside(inside_only + 1e-3 * np.random.default_rng(0).random((128, 128)), m) == 1.0
 
 
 def test_evidence_sign_and_similarity():

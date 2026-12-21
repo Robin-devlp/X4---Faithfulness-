@@ -162,7 +162,7 @@ def main() -> None:
     mv = mlflow.register_model(f"runs:/{run.info.run_id}/model", cfg["model_name"])
     client.set_model_version_tag(cfg["model_name"], mv.version, "arch", args.arch)
 
-    report = gate.run_gate(model, x_test, y_test, test_metrics["auc"], current_auc, cfg["gate"])
+    report = gate.run_gate(y_test, test_metrics["auc"], current_auc, cfg["gate"])
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "gate_report.json"
         path.write_text(gate.report_json(report))

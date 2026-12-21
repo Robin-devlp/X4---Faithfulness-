@@ -21,7 +21,7 @@ from x4.config import ROOT, load_config
 from x4.data import load_split
 from x4.explainers import VARIANTS
 from x4.masks import area_fraction, lung_mask
-from x4.plausibility import coarse, evidence, inside_share, similarity, top_k_inside
+from x4.plausibility import coarse, evidence, inside_share, similarity
 from x4.viz import VARIANT_LABELS, overlay
 
 SHORT = {"occ16": "Occ16", "occ32": "Occ32", "ig_black": "IG-black", "ig_blur": "IG-blur"}
@@ -59,23 +59,20 @@ def main() -> None:
 
     # ---- plausibility -------------------------------------------------------------------------------------
     share = {v: np.array([inside_share(evidence(attr[v][k], target_of[k]), mask) for k in target_of]) for v in VARIANTS}
-    top10 = {v: np.array([top_k_inside(evidence(attr[v][k], target_of[k]), mask) for k in target_of]) for v in VARIANTS}
     pl = {"mask_area_fraction (chance level)": chance, "by_variant": {}}
     for v in VARIANTS:
         pl["by_variant"][v] = {}
         for t in ("pneumonia", "normal", "all"):
             ks = [k for k in target_of if t in ("all", target_of[k])]
             m1, lo1, hi1 = mean_ci(share[v][ks], cfg["seed"])
-            m2, lo2, hi2 = mean_ci(top10[v][ks], cfg["seed"])
-            pl["by_variant"][v][t] = {"inside_share": [m1, lo1, hi1], "top10_inside": [m2, lo2, hi2]}
+            pl["by_variant"][v][t] = {"inside_share": [m1, lo1, hi1]}
     (pl_dir / "plausibility_summary.json").write_text(json.dumps(pl, indent=2))
     np.savez_compressed(ROOT / "data" / "results" / f"plausibility_v{mv.version}.npz",
                         idx=np.array(idx_all), **{f"share_{v}": share[v] for v in VARIANTS},
-                        **{f"top10_{v}": top10[v] for v in VARIANTS})
+)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    for ax, (key, title) in zip(axes, (("inside_share", "Share of positive evidence inside the lungs"),
-                                       ("top10_inside", "Share of the top-10 % pixels inside the lungs")), strict=True):
+    fig, axes = plt.subplots(1, 1, figsize=(6, 4))
+    for ax, (key, title) in zip([axes], (("inside_share", "Share of positive evidence inside the lungs"),), strict=True):
         w = 0.38
         for j, t in enumerate(("pneumonia", "normal")):
             vals = [pl["by_variant"][v][t][key] for v in VARIANTS]
@@ -186,7 +183,7 @@ def main() -> None:
     for v in VARIANTS:
         b = pl["by_variant"][v]
         print(f"{v:9s} inside_share pneu={b['pneumonia']['inside_share'][0]:.3f} normal={b['normal']['inside_share'][0]:.3f}"
-              f" | top10 pneu={b['pneumonia']['top10_inside'][0]:.3f} normal={b['normal']['top10_inside'][0]:.3f}")
+)
     for key, d in se.items():
         print(f"{key:18s} spearman={d['spearman'][0]:.3f} [{d['spearman'][1]:.3f},{d['spearman'][2]:.3f}]"
               f"  iou_top10={d['iou_top10'][0]:.3f} | 16x16 grid: spearman={d['spearman_coarse16'][0]:.3f}"
