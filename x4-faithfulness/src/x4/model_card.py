@@ -32,7 +32,8 @@ def model_card(cfg: dict, mv, run) -> str:
 | Run id / git commit | `{mv.run_id}` / `{t.get('git_commit', 'unknown')}` |
 | Architecture | {t.get('arch', 'resnet18')} (ImageNet-pretrained, fully fine-tuned on CPU), 1 output logit |
 | Training | {p.get('epochs', '?')} epochs, AdamW lr {p.get('lr', '?')}, batch {p.get('batch_size', '?')}, seed {cfg['seed']}, BCE with pos_weight, augmentation (affine + brightness/contrast) |
-| Quality gate | passed = {mv.tags.get('gate_passed', '?')}; checks: {mv.tags.get('gate_checks', '')} |
+| Training data | PneumoniaMNIST 128 px, official split, file md5 `{p.get('data_md5', 'not logged')}` |
+| Quality gate | passed = {mv.tags.get('gate_passed', '?')}; checks: {mv.tags.get('gate_checks', '')} (evaluated {mv.tags.get('gate_evaluated', 'at training')}) |
 | Card generated | {date.today().isoformat()} |
 
 ## Intended use
@@ -47,6 +48,9 @@ Input: one frontal chest X-ray, grayscale, 128x128, pixel values in [0, 1]. Outp
 | accuracy | {m.get('test_accuracy', m.get('test_acc', float('nan'))):.3f} |
 | sensitivity | {m.get('test_sensitivity', float('nan')):.3f} |
 | specificity | {m.get('test_specificity', float('nan')):.3f} |
+
+At the 0.5 threshold the model misses about 5% of pneumonia cases (19 of 390) and raises 9 false alarms out of
+234 normal X-rays. A screening use would favour a lower threshold (fewer missed cases, more false alarms).
 
 ## Explanations shipped with this version
 `/explain` returns Occlusion (16 or 32 px patch) or Integrated Gradients (black or blurred baseline) of the pneumonia logit.
@@ -65,6 +69,12 @@ randomisation sanity check are logged under `explanations/` of this run.
   model-randomisation sanity check.
 - 128 px images from one paediatric source (Guangzhou); not validated on adults, other hospitals or lateral views.
 - The test split was used both for the gate and for reporting (no separate held-out set).
+
+## Ethical considerations
+- A false negative delays treatment of a sick child; a false positive leads to unnecessary tests or antibiotics.
+- **Automation bias**: a confident heatmap can make a clinician trust the model more than it deserves. Maps must be
+  labelled as "regions the score reacts to", never as "where the disease is", and a human makes every decision.
+- The data come from one hospital and one age group; performance on other populations is unknown and may be worse.
 """
 
 

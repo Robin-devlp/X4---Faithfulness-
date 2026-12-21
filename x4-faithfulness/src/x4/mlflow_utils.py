@@ -3,8 +3,10 @@
 Rule of the project: every explanation figure/table is logged on the run of the model version it explains.
 """
 
+import hashlib
 import os
 import subprocess
+from pathlib import Path
 
 import mlflow
 from mlflow import MlflowClient
@@ -24,6 +26,14 @@ def git_commit() -> str:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
+
+
+def dataset_md5(cfg: dict) -> str:
+    """Fingerprint of the downloaded dataset file: which exact data a run was trained on (lineage)."""
+    path = Path(cfg["data_dir"]) / f"pneumoniamnist_{cfg['img_size']}.npz"
+    if not path.exists():
+        return "missing"
+    return hashlib.md5(path.read_bytes()).hexdigest()
 
 
 def version_by_alias(client: MlflowClient, name: str, alias: str) -> ModelVersion | None:

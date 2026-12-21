@@ -95,8 +95,9 @@ def main() -> None:
             summary["audc"][key] = {}
             for m in METHODS:
                 lo, hi = bootstrap_ci(a[m], fc["bootstrap"], cfg["seed"])
-                summary["audc"][key][m] = {"mean": float(a[m].mean()), "ci95": [lo, hi]}
-                rows.append((target, removal, m, a[m].mean(), lo, hi))
+                win = float((a[m] < a["random"]).mean()) if m != "random" else float("nan")
+                summary["audc"][key][m] = {"mean": float(a[m].mean()), "ci95": [lo, hi], "win_rate_vs_random": win}
+                rows.append((target, removal, m, a[m].mean(), lo, hi, win))
             summary["wilcoxon"][key] = {}
             for m1, m2 in combinations(METHODS, 2):
                 d = a[m1] - a[m2]
@@ -114,8 +115,9 @@ def main() -> None:
     )
     (out_dir / "faithfulness_summary.json").write_text(json.dumps(summary, indent=2))
 
-    lines = ["| images | removal | method | AUDC (mean) | 95% CI |", "|---|---|---|---|---|"]
-    lines += [f"| {t} | {r} | {LABELS[m]} | {mean:.3f} | [{lo:.3f}, {hi:.3f}] |" for t, r, m, mean, lo, hi in rows]
+    lines = ["| images | removal | method | AUDC (mean) | 95% CI | beats random on |", "|---|---|---|---|---|---|"]
+    lines += [f"| {t} | {r} | {LABELS[m]} | {mean:.3f} | [{lo:.3f}, {hi:.3f}] | "
+              f"{'-' if m == 'random' else f'{win:.0%} of images'} |" for t, r, m, mean, lo, hi, win in rows]
     (out_dir / "audc_table.md").write_text("\n".join(lines) + "\n")
 
     # ---- figures -----------------------------------------------------------------------------------------

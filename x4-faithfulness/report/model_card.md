@@ -7,7 +7,8 @@
 | Run id / git commit | `da3cdcdfb86c49d8bc0e59b1a82887aa` / `aeb05b7` |
 | Architecture | resnet18 (ImageNet-pretrained, fully fine-tuned on CPU), 1 output logit |
 | Training | 6 epochs, AdamW lr 0.0003, batch 64, seed 42, BCE with pos_weight, augmentation (affine + brightness/contrast) |
-| Quality gate | passed = True; checks: {"auc_floor": true, "beats_current": true, "invariance": true} |
+| Training data | PneumoniaMNIST 128 px, official split, file md5 `05b46931834c231683c68f40c47b2971` |
+| Quality gate | passed = True; checks: {"auc_floor": true, "beats_current": true} (evaluated 2026-12-21) |
 | Card generated | 2026-12-21 |
 
 ## Intended use
@@ -22,6 +23,9 @@ Input: one frontal chest X-ray, grayscale, 128x128, pixel values in [0, 1]. Outp
 | accuracy | 0.955 |
 | sensitivity | 0.951 |
 | specificity | 0.962 |
+
+At the 0.5 threshold the model misses about 5% of pneumonia cases (19 of 390) and raises 9 false alarms out of
+234 normal X-rays. A screening use would favour a lower threshold (fewer missed cases, more false alarms).
 
 ## Explanations shipped with this version
 `/explain` returns Occlusion (16 or 32 px patch) or Integrated Gradients (black or blurred baseline) of the pneumonia logit.
@@ -40,3 +44,9 @@ randomisation sanity check are logged under `explanations/` of this run.
   model-randomisation sanity check.
 - 128 px images from one paediatric source (Guangzhou); not validated on adults, other hospitals or lateral views.
 - The test split was used both for the gate and for reporting (no separate held-out set).
+
+## Ethical considerations
+- A false negative delays treatment of a sick child; a false positive leads to unnecessary tests or antibiotics.
+- **Automation bias**: a confident heatmap can make a clinician trust the model more than it deserves. Maps must be
+  labelled as "regions the score reacts to", never as "where the disease is", and a human makes every decision.
+- The data come from one hospital and one age group; performance on other populations is unknown and may be worse.

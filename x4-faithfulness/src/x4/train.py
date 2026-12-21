@@ -144,6 +144,7 @@ def main() -> None:
             "arch": args.arch, "seed": cfg["seed"], "img_size": cfg["img_size"], **hp,
             "pos_weight": round(float(pos_weight), 4), "split": "official MedMNIST train/val/test",
             "n_train": len(y_train), "n_val": len(y_val), "n_test": len(y_test),
+            "data_md5": mlflow_utils.dataset_md5(cfg),
             **{f"aug_{k}": v for k, v in cfg["augment"].items()},
         })
         for h in history:
