@@ -1,3 +1,7 @@
+# docker compose up -d                -> MLflow (:5000) + API with /explain (:8000)
+# docker compose --profile jobs run --rm jobs x4.experiments.run_faithfulness --alias champion
+# Build with the commit as image tag (course 7):  $env:GIT_SHA = git rev-parse --short HEAD; docker compose build
+
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.17.2
@@ -11,3 +15,33 @@ services:
     volumes:
       - ./mlflow_data:/mlflow
     restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: x4-faithfulness:${GIT_SHA:-dev}
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_ALIAS: champion
+    volumes:
+      - ./data:/app/data:ro          # test split, for /explain?test_index=...
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mlflow
+    restart: unless-stopped
+
+  jobs:                              # training / experiments in the same image
+    image: x4-faithfulness:${GIT_SHA:-dev}
+    profiles: ["jobs"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./data:/app/data
+      - ./report:/app/report
+    entrypoint: ["python", "-m"]
+    command: ["x4.train", "--help"]
+    depends_on:
+      - mlflow

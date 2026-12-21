@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X4 Explain Demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5f6b7a; --line:#dde2e8; --accent:#2c6bed; --warn:#b45309; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151b; --card:#1b2029; --ink:#e7ebf0; --muted:#9aa5b4; --line:#2c3340; --accent:#6c9bff; --warn:#f0a35c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:flex-end; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  input[type=number] { width:110px; }
+  button { font:inherit; border:0; border-radius:6px; padding:8px 14px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .check { flex-direction:row; align-items:center; gap:6px; }
+  .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:14px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .tile img { width:100%; aspect-ratio:1; object-fit:contain; background:#000; border-radius:6px; display:block; }
+  .tile h3 { font-size:14px; margin:8px 0 4px; }
+  .kv { font-size:13px; color:var(--muted); margin:0; }
+  .kv b { color:var(--ink); font-weight:600; }
+  .status { color:var(--muted); font-size:13px; min-height:1.2em; }
+  .err { color:var(--warn); }
+  .legend { font-size:13px; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pneumonia classifier: where does the model "look"?</h1>
+  <p class="sub" id="model">loading model info...</p>
+
+  <div class="card">
+    <div class="row">
+      <label>Test image index (0-623)
+        <input type="number" id="idx" min="0" max="623" value="0">
+      </label>
+      <label>or upload an X-ray (PNG / JPG)
+        <input type="file" id="file" accept="image/*">
+      </label>
+      <label>Method
+        <select id="method">
+          <option value="ig">Integrated Gradients</option>
+          <option value="occlusion">Occlusion</option>
+        </select>
+      </label>
+      <label id="baselineBox">IG baseline
+        <select id="baseline"><option value="blur">blurred</option><option value="black">black</option></select>
+      </label>
+      <label id="patchBox" hidden>Occlusion patch
+        <select id="patch"><option value="16">16 x 16</option><option value="32">32 x 32</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="async"> run in background</label>
+      <button id="go">Explain</button>
+      <button id="all" class="secondary">Compare all 4</button>
+    </div>
+    <p class="legend">Red = evidence for pneumonia, blue = against. Explanations are evidence, not proof: different
+      methods and settings give different maps (see the report, Q2).</p>
+    <p class="status" id="status"></p>
+  </div>
+
+  <div class="results" id="results"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const LABEL = { occ16: "Occlusion 16x16", occ32: "Occlusion 32x32", ig_black: "IG, black baseline", ig_blur: "IG, blurred baseline" };
+
+fetch("/health").then(r => r.json()).then(h => {
+  $("model").textContent = h.model_loaded
+    ? `Model: pneumonia-classifier v${h.model_version} (@${h.model_alias}), loaded from MLflow`
+    : "Model not loaded";
+}).catch(() => { $("model").textContent = "API not reachable"; });
+
+$("method").addEventListener("change", () => {
+  const occ = $("method").value === "occlusion";
+  $("patchBox").hidden = !occ; $("baselineBox").hidden = occ;
+});
+
+function formFor(method, patch, baseline, runAsync) {
+  const fd = new FormData();
+  if ($("file").files.length) fd.append("file", $("file").files[0]);
+  else fd.append("test_index", $("idx").value);
+  fd.append("method", method); fd.append("patch_size", patch); fd.append("baseline", baseline);
+  fd.append("run_async", runAsync ? "true" : "false");
+  return fd;
+}
+
+async function call(method, patch, baseline, runAsync) {
+  const r = await fetch("/explain", { method: "POST", body: formFor(method, patch, baseline, runAsync) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  if (!j.job_id) return j;
+  for (;;) {
+    await new Promise(res => setTimeout(res, 500));
+    const s = await (await fetch(j.poll)).json();
+    $("status").textContent = `background job ${j.job_id}: ${s.status}`;
+    if (s.status === "done") return s.result;
+    if (s.status === "failed") throw new Error(s.error);
+  }
+}
+
+function tile(title, img, lines) {
+  const d = document.createElement("div"); d.className = "tile";
+  d.innerHTML = `<img alt="${title}" src="data:image/png;base64,${img}"><h3>${title}</h3>` +
+    lines.map(([k, v]) => `<p class="kv">${k}: <b>${v}</b></p>`).join("");
+  return d;
+}
+
+function show(results) {
+  const box = $("results"); box.innerHTML = "";
+  const first = results[0];
+  box.appendChild(tile("Input X-ray", first.input_png_base64,
+    [["prediction", first.prediction], ["p(pneumonia)", first.p_pneumonia.toFixed(3)]]));
+  for (const r of results) {
+    box.appendChild(tile(LABEL[r.variant] || r.variant, r.heatmap_png_base64, [
+      ["compute time", `${r.compute_time_ms} ms`], ["evidence inside lungs", `${Math.round(r.in_lung_share * 100)} %`]]));
+  }
+}
+
+async function run(jobs) {
+  $("go").disabled = $("all").disabled = true; $("status").className = "status";
+  try {
+    const out = [];
+    for (const [m, p, b] of jobs) {
+      $("status").textContent = `computing ${m}${m === "occlusion" ? " " + p : " " + b}...`;
+      out.push(await call(m, p, b, $("async").checked));
+      show(out);
+    }
+    $("status").textContent = "done";
+  } catch (e) {
+    $("status").textContent = "error: " + e.message; $("status").className = "status err";
+  } finally { $("go").disabled = $("all").disabled = false; }
+}
+
+$("go").addEventListener("click", () => run([[$("method").value, $("patch").value, $("baseline").value]]));
+$("all").addEventListener("click", () => run([["occlusion", 16, "blur"], ["occlusion", 32, "blur"], ["ig", 16, "black"], ["ig", 16, "blur"]]));
+</script>
+</body>
+</html>

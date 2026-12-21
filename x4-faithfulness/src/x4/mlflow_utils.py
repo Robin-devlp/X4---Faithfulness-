@@ -3,6 +3,7 @@
 Rule of the project: every explanation figure/table is logged on the run of the model version it explains.
 """
 
+import os
 import subprocess
 
 import mlflow
@@ -17,6 +18,8 @@ def setup(cfg: dict) -> MlflowClient:
 
 
 def git_commit() -> str:
+    if os.environ.get("GIT_SHA"):  # inside the Docker image there is no .git folder
+        return os.environ["GIT_SHA"]
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
     except (OSError, subprocess.CalledProcessError):

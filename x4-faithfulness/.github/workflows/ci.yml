@@ -1,0 +1,31 @@
+# CI (course 7): lint -> unit tests with a fake model -> build the image -> smoke test /health.
+# Data-contract and behavioural tests skip themselves here (no dataset, no MLflow server in the runner).
+name: ci
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+      - run: uv run pytest -q
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image, tagged with the commit
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t x4-faithfulness:${{ github.sha }} .
+      - name: Smoke test (container starts and answers /health)
+        run: |
+          docker run -d --name api -p 8000:8000 -e SKIP_MODEL=1 x4-faithfulness:${{ github.sha }}
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && exit 0; sleep 2; done
+          docker logs api; exit 1
