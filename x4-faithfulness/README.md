@@ -7,7 +7,7 @@ and served through a FastAPI `/explain` endpoint.
 
 - **Report:** [report/report.md](report/report.md) (answers Q1–Q3 with figures)
 - **Model card:** [report/model_card.md](report/model_card.md)
-- **Live demo:** http://localhost:8000 (demo page) or http://localhost:8000/docs
+- **Live demo:** Streamlit UI at http://localhost:8501 (API docs at http://localhost:8000/docs)
 
 ## Reproducibility
 - Dataset: PneumoniaMNIST, 128 px, **official train/val/test split** (4,708 / 524 / 624), downloaded by `medmnist` into `data/`.
@@ -20,10 +20,11 @@ Requirements: Docker Desktop and [uv](https://docs.astral.sh/uv/).
 ```powershell
 uv sync                                   # local env (tests, training, experiments)
 $env:GIT_SHA = git rev-parse --short HEAD # image tag = commit
-docker compose up -d --build              # MLflow :5000 + API :8000
+docker compose up -d --build              # MLflow :5000 + API :8000 + Streamlit UI :8501
 ```
 - MLflow UI: http://localhost:5000 → Models → `pneumonia-classifier` → v3 `@champion`
-- Demo page: http://localhost:8000 · API docs: http://localhost:8000/docs
+- **Demo UI: http://localhost:8501**: pick a test X-ray or upload one, see the prediction, then *Explain* or *Compare all 4 methods*
+- API docs: http://localhost:8000/docs (a plain demo page is also served at http://localhost:8000)
 
 The API loads `models:/pneumonia-classifier@champion` at start-up, so a model must be trained first (below).
 
@@ -69,5 +70,6 @@ src/x4/                     data, model, train, gate, explainers, faithfulness, 
 src/x4/experiments/         one script per report question
 tests/                      pytest suite
 report/                     report.md, model card, figures/
+frontend/                   Streamlit demo UI (calls the API)
 Dockerfile, docker-compose.yml
 ```

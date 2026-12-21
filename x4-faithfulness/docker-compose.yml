@@ -33,6 +33,20 @@ services:
       - mlflow
     restart: unless-stopped
 
+  ui:                                # Streamlit demo, talks to the API
+    build: ./frontend
+    image: x4-ui:${GIT_SHA:-dev}
+    environment:
+      API_URL: http://api:8000
+      DATA_FILE: /data/pneumoniamnist_128.npz   # only to show the true label of test images
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    restart: unless-stopped
+
   jobs:                              # training / experiments in the same image
     image: x4-faithfulness:${GIT_SHA:-dev}
     profiles: ["jobs"]
