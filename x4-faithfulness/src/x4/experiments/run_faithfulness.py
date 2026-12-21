@@ -106,13 +106,6 @@ def main() -> None:
 
     out_dir = ROOT / "report" / "figures" / "faithfulness"
     out_dir.mkdir(parents=True, exist_ok=True)
-    res_dir = ROOT / "data" / "results"
-    res_dir.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        res_dir / f"deletion_curves_v{mv.version}.npz",
-        **{f"{t}__{r}__{m}": curves[t][r][m] for t in curves for r in curves[t] for m in METHODS},
-        **{f"logit__{t}__{r}__{m}": logit_curves[t][r][m] for t in curves for r in curves[t] for m in METHODS},
-    )
     (out_dir / "faithfulness_summary.json").write_text(json.dumps(summary, indent=2))
 
     lines = ["| images | removal | method | AUDC (mean) | 95% CI | beats random on |", "|---|---|---|---|---|---|"]

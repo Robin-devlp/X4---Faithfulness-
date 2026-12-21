@@ -25,7 +25,7 @@ from x4.config import ROOT, load_config
 from x4.data import load_split
 from x4.explainers import VARIANTS, explain
 from x4.model import predict_proba
-from x4.viz import VARIANT_LABELS, overlay
+from x4.viz import VARIANT_LABELS
 
 # cascading randomisation, top (output) first
 LEVELS = [("fc", ["fc"]), ("layer4", ["layer4"]), ("layer3", ["layer3"]), ("layer2", ["layer2"]),
@@ -110,16 +110,6 @@ def main() -> None:
     fig.suptitle("Model-randomisation sanity check: a faithful map must stop resembling the trained one", fontsize=11)
     fig.tight_layout()
     fig.savefig(out_dir / "sanity_curves.png", dpi=130)
-    plt.close(fig)
-
-    j = 0
-    fig, axes = plt.subplots(len(VARIANTS), len(levels), figsize=(2.3 * len(levels), 2.4 * len(VARIANTS)))
-    for r, v in enumerate(VARIANTS):
-        for c, lvl in enumerate(levels):
-            overlay(axes[r, c], xs[j], maps[lvl][v][j], f"{VARIANT_LABELS[v]}\n{lvl}")
-    fig.suptitle(f"test #{idx_all[pick[j]]}: maps as the model is randomised from the top down", fontsize=10)
-    fig.tight_layout()
-    fig.savefig(out_dir / "sanity_example.png", dpi=110)
     plt.close(fig)
 
     client = MlflowClient()

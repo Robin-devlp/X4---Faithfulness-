@@ -23,6 +23,9 @@ A "removed" pixel takes the value of the blurred image, so the image stays close
 Metric: area under the curve (AUDC, lower = more faithful), bootstrap 95% CI, paired Wilcoxon test.
 **Plausibility.** Share of positive attribution inside a fixed central lung mask (two ellipses, 28.8% of the image =
 the chance level).
+The mask (green) and the regions used in Q3 are drawn in `figures/outside_lungs/regions.png`.
+
+![](figures/outside_lungs/regions.png)
 
 Every figure and table below is logged on the MLflow run of v3 (`explanations/…`, plus `governance/model_card.md`).
 

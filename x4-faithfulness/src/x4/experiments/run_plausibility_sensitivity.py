@@ -67,9 +67,6 @@ def main() -> None:
             m1, lo1, hi1 = mean_ci(share[v][ks], cfg["seed"])
             pl["by_variant"][v][t] = {"inside_share": [m1, lo1, hi1]}
     (pl_dir / "plausibility_summary.json").write_text(json.dumps(pl, indent=2))
-    np.savez_compressed(ROOT / "data" / "results" / f"plausibility_v{mv.version}.npz",
-                        idx=np.array(idx_all), **{f"share_{v}": share[v] for v in VARIANTS},
-)
 
     fig, axes = plt.subplots(1, 1, figsize=(6, 4))
     for ax, (key, title) in zip([axes], (("inside_share", "Share of positive evidence inside the lungs"),), strict=True):
@@ -105,46 +102,6 @@ def main() -> None:
             se[key][f"{metric}_coarse16"] = [mc, loc, hic]
     (se_dir / "sensitivity_summary.json").write_text(json.dumps(se, indent=2))
 
-    fig, axes = plt.subplots(2, 2, figsize=(10, 8.6))
-    axes = axes.ravel()
-    names = list(VARIANTS)
-    for ax, metric, title in zip(axes, ("spearman", "iou_top10", "spearman_coarse16", "iou_top10_coarse16"),
-                                 ("Spearman, pixel level", "IoU top-10 %, pixel level",
-                                  "Spearman, 16x16 grid", "IoU top-10 %, 16x16 grid"), strict=True):
-        mat = np.eye(len(names))
-        for i, a in enumerate(names):
-            for j, b in enumerate(names):
-                if i != j:
-                    key = f"{a}|{b}" if f"{a}|{b}" in se else f"{b}|{a}"
-                    mat[i, j] = se[key][metric][0]
-        im = ax.imshow(mat, cmap="viridis", vmin=0, vmax=1)
-        ax.set_xticks(range(len(names)), [SHORT[n] for n in names])
-        ax.set_yticks(range(len(names)), [SHORT[n] for n in names])
-        for i in range(len(names)):
-            for j in range(len(names)):
-                ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center",
-                        color="w" if mat[i, j] < 0.6 else "k", fontsize=9)
-        ax.set_title(title, fontsize=10)
-        fig.colorbar(im, ax=ax, fraction=0.046)
-    fig.suptitle(f"How similar are the maps? (mean over {len(target_of)} test images, 1 = identical)")
-    fig.tight_layout()
-    fig.savefig(se_dir / "similarity_matrix.png", dpi=130)
-    plt.close(fig)
-
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-    for ax, metric in zip(axes, ("spearman", "iou_top10"), strict=True):
-        data = [[d[metric] for d in sim[f"{a}|{b}"]] for a, b in pairs]
-        ax.boxplot(data, showfliers=False)
-        ax.set_xticks(range(1, len(pairs) + 1), [f"{SHORT[a]}\nvs\n{SHORT[b]}" for a, b in pairs], fontsize=8)
-        ax.set_ylim(-0.2 if metric == "spearman" else 0, 1)
-        ax.axhline(0, color="k", lw=0.5)
-        ax.set_title(metric.replace("_", " "), fontsize=10)
-        ax.grid(alpha=0.3)
-    fig.suptitle("Per-image similarity between explanation variants")
-    fig.tight_layout()
-    fig.savefig(se_dir / "similarity_boxplots.png", dpi=130)
-    plt.close(fig)
-
     # example grid: 3 pneumonia + 3 normal, the four maps with the lung mask contour
     rng = np.random.default_rng(cfg["seed"])
     ex = sorted(rng.choice(len(sel["pneumonia"]), 3, replace=False).tolist()) + \
@@ -168,9 +125,6 @@ def main() -> None:
 
     # ---- MLflow -------------------------------------------------------------------------------------------
     client = MlflowClient()
-    mask_png = ROOT / "report" / "figures" / "lung_mask.png"
-    if mask_png.exists():
-        mlflow_utils.log_to_version(client, mv, str(mask_png), "explanations/plausibility")
     for d, art in ((pl_dir, "explanations/plausibility"), (se_dir, "explanations/sensitivity")):
         for f in sorted(d.iterdir()):
             mlflow_utils.log_to_version(client, mv, str(f), art)
