@@ -11,8 +11,7 @@ and normalisation runs *inside* the model, so "black" and "removed" pixels are d
 Registered in MLflow as `pneumonia-classifier` **v3 @champion**: **test AUC 0.993**, accuracy 95.5%,
 sensitivity 95.1%, specificity 96.2% (at threshold 0.5: 19 of 390 pneumonia cases missed, 9 of 234 normal X-rays
 flagged). A gate moves the alias only if test AUC ≥ 0.90 and the model beats the current
-champion by 2 standard errors of AUC. Versions 1, 2 and 4 are earlier development runs (a small CNN and a first
-ResNet18) kept in the registry without an alias.
+champion by 2 standard errors of AUC.
 **Explanations** (Captum, target = the pneumonia **logit**):
 Occlusion 16×16 (stride 8) and 32×32 (stride 16), grey fill = dataset mean;
 Integrated Gradients (50 steps) with a **black** baseline and a **blurred** baseline (Gaussian σ = 8 px).
